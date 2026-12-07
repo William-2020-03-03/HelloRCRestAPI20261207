@@ -1,0 +1,54 @@
+@host = http://localhost:5080
+
+### JSON：先运行两个应用
+GET {{host}}/api/contents?ln_sku=1001
+X-Customer-Id: demo-user
+Authorization: Bearer demo-token
+
+### XML
+GET {{host}}/api/contents?ln_sku=1001
+X-Customer-Id: demo-user
+Authorization: Bearer demo-token
+X-Response-Format: xml
+
+### CSV ZIP：包含 5 个 CSV 文件
+GET {{host}}/api/contents?ln_sku=1001
+X-Customer-Id: demo-user
+Authorization: Bearer demo-token
+X-Response-Format: csv
+
+### SSE：两个 Topic 事件，最后 complete
+GET {{host}}/api/contents?ln_sku=1001
+X-Customer-Id: demo-user
+Authorization: Bearer demo-token
+Accept: text/event-stream
+
+### 查看当前进程下游任务并发数；慢请求执行期间从另一个窗口调用
+GET {{host}}/api/stats
+X-Customer-Id: demo-user
+Authorization: Bearer demo-token
+
+### 故意让 Alerts 失败 -> 502；观察下游日志中其他查询是否继续
+GET {{host}}/api/contents?ln_sku=1001
+X-Customer-Id: demo-user
+Authorization: Bearer demo-token
+X-Demo-Fail-Kind: alerts
+
+### 慢查询：便于从多个窗口同时发送，观察 HTTP 并发与排队
+GET {{host}}/api/contents?ln_sku=1001
+X-Customer-Id: demo-user
+Authorization: Bearer demo-token
+X-Demo-Delay-Ms: 2000
+
+### 已认证但没有功能权限 -> 403
+GET {{host}}/api/contents?ln_sku=1001
+X-Customer-Id: limited-user
+Authorization: Bearer limited-token
+
+### 没有认证信息 -> 401
+GET {{host}}/api/contents?ln_sku=1001
+
+### 缺少业务参数 -> 400
+GET {{host}}/api/contents
+X-Customer-Id: demo-user
+Authorization: Bearer demo-token
