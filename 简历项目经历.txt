@@ -1,0 +1,5 @@
+中文
+RC REST API 限流 : 基于 ASP.NET Core 和 Redis 实现 IP 与账号两阶段滑动窗口限流，支持白名单和日志追踪。
+
+English
+RC REST API Rate Limiting : Implemented two-stage IP and account rate limiting using ASP.NET Core and Redis sliding windows, with allowlists and diagnostic logging.
