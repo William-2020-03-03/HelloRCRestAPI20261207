@@ -26,11 +26,14 @@ public sealed class FormatResponseFilter : IAsyncResultFilter
         var accept = request.Headers.Accept.ToString();
         var format = request.Headers["X-Response-Format"].ToString().ToLowerInvariant();
         if (string.IsNullOrEmpty(format))
-            format = accept.Contains("text/csv", StringComparison.OrdinalIgnoreCase) ? "csv"
-                : accept.Contains("application/xml", StringComparison.OrdinalIgnoreCase) ? "xml" : "json";
+        {
+            format = accept.Contains("text/csv", StringComparison.OrdinalIgnoreCase) ? "csv" : accept.Contains("application/xml", StringComparison.OrdinalIgnoreCase) ? "xml" : "json";
+        }
 
         if (format is not ("json" or "xml" or "csv"))
+        {
             throw new Middleware.ApiException(400, "X-Response-Format must be json, xml or csv.");
+        }
 
         // CSV 优先：该分支直接写 ZIP 响应，不进入 SSE 或 MVC 默认序列化。
         if (format == "csv")
@@ -51,14 +54,23 @@ public sealed class FormatResponseFilter : IAsyncResultFilter
             // 先聚合，再按 Topic 发事件；不是边查询下游边发数据。
             foreach (var topic in contents.Topics)
             {
-                var chunk = new ContentsResponse { LnSku = contents.LnSku, Title = contents.Title, Topics = [topic] };
+                var chunk = new ContentsResponse
+                {
+                    LnSku = contents.LnSku,
+                    Title = contents.Title,
+                    Topics = [topic]
+                };
                 var payload = format == "xml" ? SerializeXml(chunk) : JsonSerializer.Serialize(chunk, JsonOptions);
                 await response.WriteAsync("event: topic\n", ct);
                 foreach (var line in payload.Replace("\r", "").Split('\n'))
+                {
                     await response.WriteAsync($"data: {line}\n", ct);
+                }
+
                 await response.WriteAsync("\n", ct);
                 await response.Body.FlushAsync(ct);
             }
+
             await response.WriteAsync("event: complete\ndata: done\n\n", ct);
             await response.Body.FlushAsync(ct);
             return;
@@ -86,6 +98,12 @@ public sealed class FormatResponseFilter : IAsyncResultFilter
 
     private sealed class Utf8StringWriter : StringWriter
     {
-        public override System.Text.Encoding Encoding => System.Text.Encoding.UTF8;
+        public override System.Text.Encoding Encoding
+        {
+            get
+            {
+                return System.Text.Encoding.UTF8;
+            }
+        }
     }
 }

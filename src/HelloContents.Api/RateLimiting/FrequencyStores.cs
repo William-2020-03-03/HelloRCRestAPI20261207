@@ -16,12 +16,18 @@ public sealed class MemoryFrequencyStore(TimeProvider clock) : IFrequencyStore
 
     public Task<long> IncrementAsync(string key, TimeSpan window)
     {
-        var queue = _windows.GetOrAdd(key, _ => new());
+        var queue = _windows.GetOrAdd(key, _ =>
+        {
+            return new();
+        });
         lock (queue)
         {
             var now = clock.GetUtcNow().ToUnixTimeMilliseconds();
             while (queue.TryPeek(out var time) && time <= now - window.TotalMilliseconds)
+            {
                 queue.Dequeue();
+            }
+
             queue.Enqueue(now);
             return Task.FromResult((long)queue.Count);
         }
@@ -43,19 +49,23 @@ public sealed class RedisFrequencyStore : IFrequencyStore, IDisposable
 
     public RedisFrequencyStore(IOptions<Options.FrequencyOptions> options)
     {
-        _connection = new(() => ConnectionMultiplexer.ConnectAsync(options.Value.RedisConnection));
+        _connection = new(() =>
+        {
+            return ConnectionMultiplexer.ConnectAsync(options.Value.RedisConnection);
+        });
     }
 
     public async Task<long> IncrementAsync(string key, TimeSpan window)
     {
         var connection = await _connection.Value;
-        return (long)await connection.GetDatabase().ScriptEvaluateAsync(Script,
-            [(RedisKey)$"hello-contents:{key}"], [(long)window.TotalMilliseconds, Guid.NewGuid().ToString("N")]);
+        return (long)await connection.GetDatabase().ScriptEvaluateAsync(Script, [(RedisKey)$"hello-contents:{key}"], [(long)window.TotalMilliseconds, Guid.NewGuid().ToString("N")]);
     }
 
     public void Dispose()
     {
         if (_connection.IsValueCreated && _connection.Value.IsCompletedSuccessfully)
+        {
             _connection.Value.Result.Dispose();
+        }
     }
 }

@@ -29,8 +29,17 @@ public sealed class ApiTests
         if (format == "json")
         {
             var data = await response.Content.ReadFromJsonAsync<ContentsResponse>();
-            Assert.Equal(6, data!.Topics.SelectMany(x => x.Obligations).Count());
-            Assert.All(data.Topics.SelectMany(x => x.Obligations), o => Assert.Single(o.Alerts));
+            Assert.Equal(6, data!.Topics.SelectMany(x =>
+            {
+                return x.Obligations;
+            }).Count());
+            Assert.All(data.Topics.SelectMany(x =>
+            {
+                return x.Obligations;
+            }), o =>
+            {
+                Assert.Single(o.Alerts);
+            });
         }
         else if (format == "xml")
         {
@@ -113,10 +122,13 @@ public sealed class ApiTests
         await entered.Task.WaitAsync(TimeSpan.FromSeconds(10));
         try
         {
-            Assert.Equal(HttpStatusCode.ServiceUnavailable,
-                (await client.GetAsync("/api/contents?ln_sku=1001")).StatusCode);
+            Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.GetAsync("/api/contents?ln_sku=1001")).StatusCode);
         }
-        finally { release.TrySetResult(); }
+        finally
+        {
+            release.TrySetResult();
+        }
+
         Assert.Equal(HttpStatusCode.OK, (await first).StatusCode);
     }
 
@@ -128,8 +140,7 @@ public sealed class ApiTests
         return client;
     }
 
-    private sealed class DemoFactory(int customerLimit = 100, bool fail = false,
-        TaskCompletionSource? entered = null, TaskCompletionSource? release = null) : WebApplicationFactory<Program>
+    private sealed class DemoFactory(int customerLimit = 100, bool fail = false, TaskCompletionSource? entered = null, TaskCompletionSource? release = null) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -137,9 +148,16 @@ public sealed class ApiTests
             builder.UseSetting("HttpConcurrency:QueueLimit", "0");
             builder.ConfigureTestServices(services =>
             {
-                services.Configure<FrequencyOptions>(x => { x.IpLimit = 100; x.CustomerLimit = customerLimit; x.Store = "Memory"; });
-                services.AddHttpClient<HelloContents.Api.Clients.DownstreamClient>()
-                    .ConfigurePrimaryHttpMessageHandler(() => new FakeDownstream(fail, entered, release));
+                services.Configure<FrequencyOptions>(x =>
+                {
+                    x.IpLimit = 100;
+                    x.CustomerLimit = customerLimit;
+                    x.Store = "Memory";
+                });
+                services.AddHttpClient<HelloContents.Api.Clients.DownstreamClient>().ConfigurePrimaryHttpMessageHandler(() =>
+                {
+                    return new FakeDownstream(fail, entered, release);
+                });
             });
         }
     }
@@ -149,18 +167,32 @@ public sealed class ApiTests
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             entered?.TrySetResult();
-            if (release != null) await release.Task.WaitAsync(ct);
+            if (release != null)
+            {
+                await release.Task.WaitAsync(ct);
+            }
+
             var kind = request.RequestUri!.AbsolutePath.Split('/').Last();
-            if (fail && kind == "alerts") return new(HttpStatusCode.InternalServerError);
+            if (fail && kind == "alerts")
+            {
+                return new(HttpStatusCode.InternalServerError);
+            }
+
             var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(request.RequestUri.Query);
             var page = int.Parse(query["page"].ToString());
             var batch = int.Parse(query["pageSize"].ToString());
-            var items = Enumerable.Range(1, 6).Skip((page - 1) * batch).Take(batch).Select(i => new ContentItem
+            var items = Enumerable.Range(1, 6).Skip((page - 1) * batch).Take(batch).Select(i =>
             {
-                Id = kind == "obligations" ? $"ob-{i}" : $"{kind}-{i}", Title = $"{kind} {i}, example",
-                ParentId = kind == "obligations" ? $"topic-{(i <= 3 ? 1 : 2)}" : $"ob-{i}"
+                return new ContentItem
+                {
+                    Id = kind == "obligations" ? $"ob-{i}" : $"{kind}-{i}",
+                    Title = $"{kind} {i}, example",
+                    ParentId = kind == "obligations" ? $"topic-{(i <= 3 ? 1 : 2)}" : $"ob-{i}"};
             }).ToList();
-            return new(HttpStatusCode.OK) { Content = JsonContent.Create(new PageResponse(items, 6)) };
+            return new(HttpStatusCode.OK)
+            {
+                Content = JsonContent.Create(new PageResponse(items, 6))
+            };
         }
     }
 }

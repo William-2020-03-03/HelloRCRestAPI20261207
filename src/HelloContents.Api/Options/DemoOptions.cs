@@ -1,3 +1,5 @@
+
+
 namespace HelloContents.Api.Options;
 
 public class FrequencyOptions
@@ -20,10 +22,13 @@ public class HttpConcurrencyOptions
 public class FetchOptions
 {
     public string BaseUrl { get; set; } = "http://localhost:5090";
+
     public Dictionary<string, FetchLimit> Resources { get; set; } = new()
     {
-        ["obligations"] = new(), ["subobligations"] = new(),
-        ["alerts"] = new(), ["tools"] = new()
+        ["obligations"] = new(),
+        ["subobligations"] = new(),
+        ["alerts"] = new(),
+        ["tools"] = new()
     };
 }
 

@@ -15,15 +15,33 @@ public sealed class ConcurrencyTests
         options.Resources["obligations"].ConcurrencyLimit = 1;
         using var gate = new DownstreamTaskGate(Microsoft.Extensions.Options.Options.Create(options));
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var first = gate.RunAsync("obligations", async () => { await release.Task; return 1; }, default);
-        var second = gate.RunAsync("obligations", () => Task.FromResult(2), default);
+        var first = gate.RunAsync("obligations", async () =>
+        {
+            await release.Task;
+            return 1;
+        }, default);
+        var second = gate.RunAsync("obligations", () =>
+        {
+            return Task.FromResult(2);
+        }, default);
         Assert.False(second.IsCompleted);
-        Assert.Equal(3, await gate.RunAsync("alerts", () => Task.FromResult(3), default));
+        Assert.Equal(3, await gate.RunAsync("alerts", () =>
+        {
+            return Task.FromResult(3);
+        }, default));
         release.SetResult();
         await Task.WhenAll(first, second);
-        await Assert.ThrowsAsync<InvalidOperationException>(() => gate.RunAsync<int>("obligations",
-            () => throw new InvalidOperationException(), default));
-        Assert.Equal(4, await gate.RunAsync("obligations", () => Task.FromResult(4), default));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+        {
+            return gate.RunAsync<int>("obligations", () =>
+            {
+                throw new InvalidOperationException();
+            }, default);
+        });
+        Assert.Equal(4, await gate.RunAsync("obligations", () =>
+        {
+            return Task.FromResult(4);
+        }, default));
     }
 
     [Fact]
@@ -41,6 +59,10 @@ public sealed class ConcurrencyTests
     private sealed class ManualClock : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = DateTimeOffset.UnixEpoch;
-        public override DateTimeOffset GetUtcNow() => Now;
+
+        public override DateTimeOffset GetUtcNow()
+        {
+            return Now;
+        }
     }
 }
