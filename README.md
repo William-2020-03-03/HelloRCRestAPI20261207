@@ -32,6 +32,29 @@ curl.exe "http://localhost:5080/api/contents?ln_sku=1001" -H "X-Customer-Id: dem
 
 也可以打开根目录 `requests.http`，逐个发送示例请求。浏览器直接打开 `/health` 可以检查服务是否启动；业务接口需要示例认证头。
 
+## 独立运行 Regulators SSE 客户端示例
+
+```powershell
+dotnet run --project src/Learning.SseClient
+```
+
+也可以在 Visual Studio 中将 `Learning.SseClient` 设为启动项目，按 F5。
+只需启动这一个控制台项目：它会在本机随机端口启动 mock API，再通过真正的 HTTP 请求读取 SSE，无需 Redis 或其他 API。
+
+按下面的顺序阅读、打断点：
+
+1. `src/Learning.SseClient/Program.cs`：启动 mock、创建 HttpClient、调用客户端、输出合并结果。按 Ctrl+C 可以取消。
+2. `src/Learning.SseClient/MockRegulatorsApi.cs`：每隔约半秒发送一个事件，每个事件重复携带 Links、Meta，Data 只有一条记录。
+3. `src/Learning.SseClient/RegulatorsSseClient.cs`：使用 ResponseHeadersRead 读取流；遇到空行就解析事件、合并 Data；ReadLineAsync 返回 null 表示响应流读完。
+4. `src/Learning.SseClient/Models.cs`：简化的教学模型，并非真实 Regulators API 的完整契约。
+
+正常运行会看到三次“收到完整事件”，随后出现 EOF 提示，最后输出包含三条记录的格式化 JSON。Links、Meta 保留第一份。
+
+示例和当前真实接口一样，不发送 complete 事件。空行表示一个事件结束，EOF 表示本次响应流读完，二者不同。
+网络错误、取消、非法 JSON，以及最后一个 data 事件缺少分隔空行会作为失败处理；但在事件之间提前结束，也可能读到 EOF，因此 EOF 不能单独证明业务数据完整。
+mock 固定单页三条，只针对演示验证数量；真实 API 若有下一页，需要另发请求，不能直接拿所有页的 TotalCount 检查当前页数量。
+逐条读取避免先缓存整份响应文本，但合并后的 Data 仍占用内存。
+
 ## 简单架构
 
 ```mermaid
