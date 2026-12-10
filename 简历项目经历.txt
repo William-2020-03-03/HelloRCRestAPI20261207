@@ -5,9 +5,13 @@
 
 RC REST API 限流 : 基于 ASP.NET Core 和 Redis 实现 IP 与账号两阶段滑动窗口限流，支持白名单和日志追踪。
 
+限流压测：使用 Python、asyncio 和 aiohttp 编写并发及定速请求脚本，统计响应状态，验证 API 限流行为。
+
 English
 Project Overview: RC REST API provides enterprise customers with subscription-based access to regulatory compliance data, including obligations, regulatory alerts, legislation, and regulators. It aggregates downstream services and supports JSON/XML responses and CSV ZIP exports for integration with customer systems.
 
 Technology Stack: C#, .NET 10 / ASP.NET Core, REST APIs, Redis and Lua sliding-window rate limiting, middleware and filters, asynchronous HTTP, Task.WhenAll, SemaphoreSlim, HTTP concurrency limiting and queuing, SSE, xUnit, and Moq.
 
 RC REST API Rate Limiting : Implemented two-stage IP and account rate limiting using ASP.NET Core and Redis sliding windows, with allowlists and diagnostic logging.
+
+Rate Limit Testing: Developed concurrent and fixed-rate load scripts using Python, asyncio, and aiohttp to summarize response statuses and verify API rate limiting.

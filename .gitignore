@@ -4,3 +4,7 @@
 *.user
 TestResults/
 .local/
+**/__pycache__/
+*.pyc
+rate-limit-test/api response/
+rate-limit-test/request_per_second/test.json
